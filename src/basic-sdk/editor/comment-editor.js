@@ -13,6 +13,7 @@ import { createCommentEditor, renderLeaf } from '../extension';
 import InsertElementDialog from '../extension/commons/insert-element-dialog';
 import { PARAGRAPH, IMAGE, IMAGE_BLOCK, UNORDERED_LIST, ORDERED_LIST, LINK, BLOCKQUOTE } from '../extension/constants';
 import { generateEmptyElement, focusEditor } from '../extension/core';
+import { sanitizePlainTextDocument } from '../extension/plugins/plain-text';
 import RenderCommentEditorCustomRenderElement from '../extension/render/render-comment-editor-element';
 import CommentEditorToolbar from '../extension/toolbar/comment-editor-toolbar';
 import { useComment } from '../hooks/use-comment';
@@ -35,6 +36,7 @@ const CommentEditor = ({
   content,
   placeholder = '',
   toolMenus = ['text_style', BLOCKQUOTE, UNORDERED_LIST, ORDERED_LIST, LINK, IMAGE],
+  disableRichText = false,
 
   insertContent,
   onContentChange,
@@ -47,6 +49,10 @@ const CommentEditor = ({
   const { t } = useTranslation('comment-editor');
   const { className, userInfo, type } = useComment();
   const submitTip = useMemo(() => getSubmitTip(type, content), [content, type]);
+  const effectiveToolMenus = useMemo(() => {
+    if (!disableRichText) return toolMenus;
+    return toolMenus.filter(menu => menu === IMAGE);
+  }, [disableRichText, toolMenus]);
 
   const document = useMemo(() => {
     const cursor = {};
@@ -59,7 +65,7 @@ const CommentEditor = ({
   const commentEditorContainerRef = useRef(null);
 
   const editor = useMemo(() => {
-    const defaultEditor = createCommentEditor();
+    const defaultEditor = createCommentEditor({ disableRichText });
     const newEditor = withNodeId(defaultEditor);
     const { cursors } = document;
     newEditor.cursors = cursors || {};
@@ -67,13 +73,12 @@ const CommentEditor = ({
     newEditor.editorType = COMMENT_EDITOR;
 
     return newEditor;
-  }, [document]);
+  }, [document, disableRichText]);
 
   const { cursors } = useCursors(editor);
   const decorate = usePipDecorate(editor);
   // init eventHandler
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const eventProxy = useMemo(() => new EventProxy(editor), []);
+  const eventProxy = useMemo(() => new EventProxy(editor), [editor]);
 
   const onSubmit = useCallback((event) => {
     event && event.stopPropagation();
@@ -135,10 +140,13 @@ const CommentEditor = ({
   // set editor children
   useEffect(() => {
     let children = mdStringToSlate(content);
+    if (disableRichText) {
+      children = sanitizePlainTextDocument(children);
+    }
     editor.children = children;
     setSlateValue(children);
     Transforms.select(editor, Editor.end(editor, []));
-  }, [editor, content]);
+  }, [editor, content, disableRichText]);
 
   // useMount: focus editor
   useEffect(() => {
@@ -249,14 +257,14 @@ const CommentEditor = ({
           </div>
           <CommentEditorToolbar
             editor={editor}
-            toolMenus={toolMenus}
+            toolMenus={effectiveToolMenus}
             onSubmit={onSubmit}
             submitBtnText={t(submitTip)}
             onCancel={onCancel}
           />
         </div>
       </div>
-      {toolMenus.includes(IMAGE) && <InsertElementDialog editor={editor} />}
+      {effectiveToolMenus.includes(IMAGE) && <InsertElementDialog editor={editor} />}
     </div>
   );
 };
@@ -265,6 +273,7 @@ CommentEditor.propTypes = {
   content: PropTypes.any,
   placeholder: PropTypes.string,
   toolMenus: PropTypes.array,
+  disableRichText: PropTypes.bool,
 
   insertContent: PropTypes.func,
   onContentChange: PropTypes.func,
