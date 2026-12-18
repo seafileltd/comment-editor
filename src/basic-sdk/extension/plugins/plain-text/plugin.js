@@ -1,7 +1,9 @@
 import { Text, Node } from '@seafile/slate';
 import isHotkey from 'is-hotkey';
-import { IMAGE, IMAGE_BLOCK, MENTION, MENTION_TEMP, LINK, PARAGRAPH } from '../../constants';
+import { getSlateFragmentAttribute } from '../../../utils/document-utils';
+import { CLIPBOARD_FORMAT_KEY, IMAGE, IMAGE_BLOCK, MENTION, MENTION_TEMP, LINK, PARAGRAPH } from '../../constants';
 import { generateDefaultParagraph } from '../../core';
+import { deserializePlainTextHtml, hasImageNode } from './helper';
 
 const INLINE_TYPES = [IMAGE, MENTION, MENTION_TEMP, LINK];
 
@@ -145,7 +147,7 @@ export const sanitizePlainTextDocument = (nodes) => {
 };
 
 const withPlainText = (editor) => {
-  const { insertFragment } = editor;
+  const { insertData, insertFragment } = editor;
   const newEditor = editor;
 
   newEditor.addMark = () => {};
@@ -155,6 +157,39 @@ const withPlainText = (editor) => {
     if (isHotkey('tab', event)) {
       newEditor.insertText('  ');
     }
+  };
+
+  newEditor.insertData = (data) => {
+    const hasImageFile = data.types
+      && data.types.includes('Files')
+      && data.files
+      && data.files[0]
+      && data.files[0].type
+      && data.files[0].type.includes(IMAGE);
+    if (hasImageFile) {
+      insertData(data);
+      return;
+    }
+
+    const hasSlateFragment = Boolean(
+      data.getData(`application/${CLIPBOARD_FORMAT_KEY}`) || getSlateFragmentAttribute(data)
+    );
+    if (hasSlateFragment) {
+      insertData(data);
+      return;
+    }
+
+    const htmlContent = data.getData('text/html') || '';
+    if (htmlContent) {
+      const nodes = deserializePlainTextHtml(htmlContent);
+      const plainText = data.getData('text/plain') || '';
+      if (hasImageNode(nodes) || (!plainText && nodes.length > 0)) {
+        newEditor.insertFragment(nodes);
+        return;
+      }
+    }
+
+    insertData(data);
   };
 
   newEditor.insertFragment = (data) => {

@@ -137,6 +137,57 @@ describe('CommentEditor disableRichText mode', () => {
     expect(editor.children[0].children[0].text).toBe('Bold and link https://seatable.io');
   });
 
+  it('keeps both plain text and images when pasting rich HTML with <img> and strips other formatting', () => {
+    const editor = createEditorWithParagraph({ disableRichText: true });
+
+    const mixedHtmlPasteData = {
+      types: ['text/html', 'text/plain'],
+      files: [],
+      getData: (type) => {
+        if (type === 'text/html') {
+          return '<style>.x{color:red}</style><blockquote><p><strong>caption</strong> <a href="https://example.com"><img src="https://example.com/pic.png" /></a></p></blockquote>';
+        }
+        if (type === 'text/plain') return 'caption';
+        return '';
+      },
+    };
+
+    editor.insertData(mixedHtmlPasteData);
+
+    expect(editor.children.every(block => block.type === PARAGRAPH)).toBe(true);
+    expect(editor.children.every(block => block.children.every(leaf => !leaf.bold && !leaf.italic && leaf.type !== 'link'))).toBe(true);
+
+    const mdString = slateToMdString(editor.children);
+    expect(mdString).toContain('caption');
+    expect(mdString).toContain('![](https://example.com/pic.png)');
+    expect(mdString).not.toContain('**caption**');
+    expect(mdString).not.toContain('>');
+  });
+
+  it('keeps both text and image across multiple HTML blocks on paste and submit', () => {
+    const editor = createEditorWithParagraph({ disableRichText: true });
+
+    const multiBlockHtmlPasteData = {
+      types: ['text/html', 'text/plain'],
+      files: [],
+      getData: (type) => {
+        if (type === 'text/html') {
+          return '<div><h2><em>caption</em></h2><p><img src="https://example.com/a.png" /></p></div>';
+        }
+        if (type === 'text/plain') return 'caption';
+        return '';
+      },
+    };
+
+    editor.insertData(multiBlockHtmlPasteData);
+
+    const mdString = slateToMdString(editor.children);
+    expect(mdString).toContain('caption');
+    expect(mdString).toContain('![](https://example.com/a.png)');
+    expect(mdString).not.toContain('#');
+    expect(mdString).not.toContain('*caption*');
+  });
+
   it('strips rich formatting from pasted Slate fragments while preserving images and mentions', () => {
     const editor = createEditorWithParagraph({ disableRichText: true });
 
