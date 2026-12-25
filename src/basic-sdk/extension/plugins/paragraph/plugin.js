@@ -34,7 +34,7 @@ const withParagraph = (editor) => {
       }
       return;
     }
-    return handleTab && handleTab(event);
+    return handleTab(event);
   };
 
   newEditor.deleteBackward = (unit) => {

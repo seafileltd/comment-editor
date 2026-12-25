@@ -6,7 +6,6 @@ import ListPlugin from './list';
 import MarkDownPlugin from './markdown';
 import MentionPlugin from './mention';
 import ParagraphPlugin from './paragraph';
-import PlainTextPlugin from './plain-text';
 import TextPlugin from './text-style';
 
 const CommentPlugins = [
@@ -20,14 +19,6 @@ const CommentPlugins = [
   MentionPlugin,
   BlockquotePlugin,
 ];
-
-const PlainTextCommentPlugins = [
-  ParagraphPlugin,
-  ImagePlugin,
-  MentionPlugin,
-  PlainTextPlugin,
-];
-
 export {
   MarkDownPlugin,
   LinkPlugin,
@@ -38,7 +29,5 @@ export {
   HtmlPlugin,
   ParagraphPlugin,
   MentionPlugin,
-  PlainTextPlugin,
   CommentPlugins,
-  PlainTextCommentPlugins,
 };

@@ -13,7 +13,6 @@ import { createCommentEditor, renderLeaf } from '../extension';
 import InsertElementDialog from '../extension/commons/insert-element-dialog';
 import { PARAGRAPH, IMAGE, IMAGE_BLOCK, UNORDERED_LIST, ORDERED_LIST, LINK, BLOCKQUOTE } from '../extension/constants';
 import { generateEmptyElement, focusEditor } from '../extension/core';
-import { sanitizePlainTextDocument } from '../extension/plugins/plain-text';
 import RenderCommentEditorCustomRenderElement from '../extension/render/render-comment-editor-element';
 import CommentEditorToolbar from '../extension/toolbar/comment-editor-toolbar';
 import { useComment } from '../hooks/use-comment';
@@ -26,8 +25,6 @@ import EventBus from '../utils/event-bus';
 import EventProxy from '../utils/event-handler';
 
 import './comment-editor.css';
-
-const RICH_TEXT_MENUS = ['text_style', BLOCKQUOTE, UNORDERED_LIST, ORDERED_LIST, LINK];
 
 const getSubmitTip = (type, content) => {
   if (content) return 'Save';
@@ -50,7 +47,6 @@ const CommentEditor = ({
   const { t } = useTranslation('comment-editor');
   const { className, userInfo, type } = useComment();
   const submitTip = useMemo(() => getSubmitTip(type, content), [content, type]);
-  const isPlainText = !toolMenus.some(menu => RICH_TEXT_MENUS.includes(menu));
 
   const document = useMemo(() => {
     const cursor = {};
@@ -63,7 +59,7 @@ const CommentEditor = ({
   const commentEditorContainerRef = useRef(null);
 
   const editor = useMemo(() => {
-    const defaultEditor = createCommentEditor({ isPlainText });
+    const defaultEditor = createCommentEditor();
     const newEditor = withNodeId(defaultEditor);
     const { cursors } = document;
     newEditor.cursors = cursors || {};
@@ -71,12 +67,13 @@ const CommentEditor = ({
     newEditor.editorType = COMMENT_EDITOR;
 
     return newEditor;
-  }, [document, isPlainText]);
+  }, [document]);
 
   const { cursors } = useCursors(editor);
   const decorate = usePipDecorate(editor);
   // init eventHandler
-  const eventProxy = useMemo(() => new EventProxy(editor), [editor]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const eventProxy = useMemo(() => new EventProxy(editor), []);
 
   const onSubmit = useCallback((event) => {
     event && event.stopPropagation();
@@ -138,13 +135,10 @@ const CommentEditor = ({
   // set editor children
   useEffect(() => {
     let children = mdStringToSlate(content);
-    if (isPlainText) {
-      children = sanitizePlainTextDocument(children);
-    }
     editor.children = children;
     setSlateValue(children);
     Transforms.select(editor, Editor.end(editor, []));
-  }, [editor, content, isPlainText]);
+  }, [editor, content]);
 
   // useMount: focus editor
   useEffect(() => {

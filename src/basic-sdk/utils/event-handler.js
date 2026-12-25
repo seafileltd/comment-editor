@@ -20,24 +20,24 @@ class EventProxy {
     // bold
     if (isHotkey('mod+b', event)) {
       event.preventDefault();
-      editor.toggleTextBold && editor.toggleTextBold();
+      editor.toggleTextBold();
     }
 
     // italic
     if (isHotkey('mod+i', event)) {
       event.preventDefault();
-      editor.toggleTextItalic && editor.toggleTextItalic();
+      editor.toggleTextItalic();
     }
 
     // font scale
     if (isHotkey('opt+.', event)) {
       event.preventDefault();
-      editor.increaseFontSize && editor.increaseFontSize();
+      editor.increaseFontSize();
     }
 
     if (isHotkey('opt+,', event)) {
       event.preventDefault();
-      editor.reduceFontSize && editor.reduceFontSize();
+      editor.reduceFontSize();
     }
 
     // disable the default 'save page'
@@ -71,7 +71,7 @@ class EventProxy {
 
     const imageNode = getSelectedNodeByType(editor, ELEMENT_TYPE.IMAGE);
     if (imageNode) {
-      this.editor.imageOnKeyDown && this.editor.imageOnKeyDown(event);
+      this.editor.imageOnKeyDown(event);
     }
   };
 
