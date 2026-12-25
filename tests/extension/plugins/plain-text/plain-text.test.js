@@ -21,8 +21,8 @@ const createEditorWithParagraph = (options = {}, text = '') => {
   return editor;
 };
 
-describe('CommentEditor disableRichText mode', () => {
-  it('keeps default rich-text markdown behavior unchanged when disableRichText is false or omitted', () => {
+describe('CommentEditor plain-text mode', () => {
+  it('keeps default rich-text markdown behavior unchanged when isPlainText is false or omitted', () => {
     const editor = createEditorWithParagraph();
     editor.insertText('**bold**');
     editor.insertText(' ');
@@ -34,7 +34,7 @@ describe('CommentEditor disableRichText mode', () => {
     expect(typeof editor.toggleTextBold).toBe('function');
   });
 
-  it('does not convert markdown bold, italic, heading, list, or blockquote shortcuts when disableRichText is true', () => {
+  it('does not convert markdown bold, italic, heading, list, or blockquote shortcuts when isPlainText is true', () => {
     const cases = [
       ['Normal **bold**', ' ', 'next', 'Normal **bold** next'],
       ['*italic*', ' ', 'word', '*italic* word'],
@@ -47,7 +47,7 @@ describe('CommentEditor disableRichText mode', () => {
     ];
 
     cases.forEach(([beforeSpace, space, afterSpace, expected]) => {
-      const editor = createEditorWithParagraph({ disableRichText: true });
+      const editor = createEditorWithParagraph({ isPlainText: true });
       editor.insertText(beforeSpace);
       editor.insertText(space);
       editor.insertText(afterSpace);
@@ -62,7 +62,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('serializes plain-text asterisks safely so rendered HTML stays plain text', async () => {
-    const editor = createEditorWithParagraph({ disableRichText: true });
+    const editor = createEditorWithParagraph({ isPlainText: true });
     editor.insertText('Normal **bold**');
     editor.insertText(' ');
     editor.insertText('after');
@@ -75,7 +75,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('ignores addMark and formatting keyboard shortcuts without throwing', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true }, 'hello');
+    const editor = createEditorWithParagraph({ isPlainText: true }, 'hello');
     const eventProxy = new EventProxy(editor);
 
     Editor.addMark(editor, 'bold', true);
@@ -100,7 +100,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('handles Tab without adding paragraph indent', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true }, 'hello');
+    const editor = createEditorWithParagraph({ isPlainText: true }, 'hello');
     Transforms.select(editor, Editor.start(editor, []));
     const preventDefault = jest.fn();
 
@@ -112,7 +112,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('pastes rich HTML and URLs as plain text', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true });
+    const editor = createEditorWithParagraph({ isPlainText: true });
 
     const htmlPasteData = {
       types: ['text/html', 'text/plain'],
@@ -138,7 +138,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('keeps both plain text and images when pasting rich HTML with <img> and strips other formatting', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true });
+    const editor = createEditorWithParagraph({ isPlainText: true });
 
     const mixedHtmlPasteData = {
       types: ['text/html', 'text/plain'],
@@ -165,7 +165,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('keeps both text and image across multiple HTML blocks on paste and submit', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true });
+    const editor = createEditorWithParagraph({ isPlainText: true });
 
     const multiBlockHtmlPasteData = {
       types: ['text/html', 'text/plain'],
@@ -189,7 +189,7 @@ describe('CommentEditor disableRichText mode', () => {
   });
 
   it('strips rich formatting from pasted Slate fragments while preserving images and mentions', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true });
+    const editor = createEditorWithParagraph({ isPlainText: true });
 
     const richFragment = [
       {
@@ -253,8 +253,8 @@ describe('CommentEditor disableRichText mode', () => {
     expect(mentionNode.children[0].bold).toBeUndefined();
   });
 
-  it('keeps @ mention and image inline/void behaviors working in disableRichText mode', () => {
-    const editor = createEditorWithParagraph({ disableRichText: true });
+  it('keeps @ mention and image inline/void behaviors working in plain-text mode', () => {
+    const editor = createEditorWithParagraph({ isPlainText: true });
 
     expect(editor.isInline({ type: IMAGE })).toBe(true);
     expect(editor.isVoid({ type: IMAGE })).toBe(true);

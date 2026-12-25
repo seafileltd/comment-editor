@@ -20,7 +20,6 @@ const SeafileCommentEditor = ({
   hiddenUserInfo,
   hiddenComment,
   toolMenus,
-  disableRichText = false,
   closePanel,
 
   collaborators,
@@ -56,7 +55,6 @@ const SeafileCommentEditor = ({
         content={content}
         placeholder={placeholder}
         toolMenus={toolMenus}
-        disableRichText={disableRichText}
         insertContent={insertContent}
         onContentChange={onContentChange}
 
@@ -86,7 +84,6 @@ SeafileCommentEditor.propTypes = {
   hiddenUserInfo: PropTypes.bool,
   hiddenComment: PropTypes.func,
   toolMenus: PropTypes.array,
-  disableRichText: PropTypes.bool,
   closePanel: PropTypes.func,
 
   collaborators: PropTypes.array,

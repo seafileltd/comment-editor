@@ -3,11 +3,17 @@ import typeOf from 'type-of';
 import { INLINE_LEVEL_TYPES, LIST_ITEM, PARAGRAPH, TOP_LEVEL_TYPES, UNORDERED_LIST } from '../../constants';
 import rules from './rules';
 
+const IGNORED_TAGS = new Set(['STYLE', 'SCRIPT', 'NOSCRIPT', 'META', 'LINK', 'HEAD', 'TITLE']);
+
 const cruftNewline = element => {
   return !(element.nodeName === '#text' && element.nodeValue === '\n');
 };
 
-const deserializeElement = (element) => {
+const deserializeElement = (element, customRules = rules) => {
+  if (IGNORED_TAGS.has(element.nodeName)) {
+    return null;
+  }
+
   let node;
   const next = (elements) => {
     if (Object.prototype.toString.call(elements) === '[object NodeList]') {
@@ -15,9 +21,9 @@ const deserializeElement = (element) => {
     }
     switch (typeOf(elements)) {
       case 'array':
-        return deserializeElements(elements);
+        return deserializeElements(elements, false, customRules);
       case 'object':
-        return deserializeElement(elements);
+        return deserializeElement(elements, customRules);
       case 'null':
       case 'undefined':
         return;
@@ -27,8 +33,8 @@ const deserializeElement = (element) => {
 
   };
 
-  for (let i = 0; i < rules.length; i++) {
-    const rule = rules[i];
+  for (let i = 0; i < customRules.length; i++) {
+    const rule = customRules[i];
     if (!rule) continue;
     const ret = rule(element, next);
     const type = typeOf(ret);
@@ -56,10 +62,10 @@ const deserializeElement = (element) => {
   return node || next(element.childNodes);
 };
 
-const deserializeElements = (elements = [], isTopLevel = false) => {
+const deserializeElements = (elements = [], isTopLevel = false, customRules = rules) => {
   let nodes = [];
   elements.filter(cruftNewline).forEach(element => {
-    const node = deserializeElement(element);
+    const node = deserializeElement(element, customRules);
     switch (typeOf(node)) {
       case 'array':
         const formatNode = isTopLevel ? formatElementNodes(node) : node;
@@ -126,11 +132,11 @@ const parseHtml = (html) => {
   return body;
 };
 
-export const deserializeHtml = (html) => {
+export const deserializeHtml = (html, customRules = rules) => {
   const fragment = parseHtml(html);
   const children = Array.from(fragment.childNodes);
   let nodes = [];
-  nodes = deserializeElements(children, true);
+  nodes = deserializeElements(children, true, customRules);
   nodes = formatElementNodes(nodes);
 
   if (nodes.length === 0) {

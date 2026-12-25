@@ -27,6 +27,8 @@ import EventProxy from '../utils/event-handler';
 
 import './comment-editor.css';
 
+const RICH_TEXT_MENUS = ['text_style', BLOCKQUOTE, UNORDERED_LIST, ORDERED_LIST, LINK];
+
 const getSubmitTip = (type, content) => {
   if (content) return 'Save';
   return type === 'comment' ? 'Comment' : 'Reply';
@@ -36,7 +38,6 @@ const CommentEditor = ({
   content,
   placeholder = '',
   toolMenus = ['text_style', BLOCKQUOTE, UNORDERED_LIST, ORDERED_LIST, LINK, IMAGE],
-  disableRichText = false,
 
   insertContent,
   onContentChange,
@@ -49,10 +50,7 @@ const CommentEditor = ({
   const { t } = useTranslation('comment-editor');
   const { className, userInfo, type } = useComment();
   const submitTip = useMemo(() => getSubmitTip(type, content), [content, type]);
-  const effectiveToolMenus = useMemo(() => {
-    if (!disableRichText) return toolMenus;
-    return toolMenus.filter(menu => menu === IMAGE);
-  }, [disableRichText, toolMenus]);
+  const isPlainText = !toolMenus.some(menu => RICH_TEXT_MENUS.includes(menu));
 
   const document = useMemo(() => {
     const cursor = {};
@@ -65,7 +63,7 @@ const CommentEditor = ({
   const commentEditorContainerRef = useRef(null);
 
   const editor = useMemo(() => {
-    const defaultEditor = createCommentEditor({ disableRichText });
+    const defaultEditor = createCommentEditor({ isPlainText });
     const newEditor = withNodeId(defaultEditor);
     const { cursors } = document;
     newEditor.cursors = cursors || {};
@@ -73,7 +71,7 @@ const CommentEditor = ({
     newEditor.editorType = COMMENT_EDITOR;
 
     return newEditor;
-  }, [document, disableRichText]);
+  }, [document, isPlainText]);
 
   const { cursors } = useCursors(editor);
   const decorate = usePipDecorate(editor);
@@ -140,13 +138,13 @@ const CommentEditor = ({
   // set editor children
   useEffect(() => {
     let children = mdStringToSlate(content);
-    if (disableRichText) {
+    if (isPlainText) {
       children = sanitizePlainTextDocument(children);
     }
     editor.children = children;
     setSlateValue(children);
     Transforms.select(editor, Editor.end(editor, []));
-  }, [editor, content, disableRichText]);
+  }, [editor, content, isPlainText]);
 
   // useMount: focus editor
   useEffect(() => {
@@ -257,14 +255,14 @@ const CommentEditor = ({
           </div>
           <CommentEditorToolbar
             editor={editor}
-            toolMenus={effectiveToolMenus}
+            toolMenus={toolMenus}
             onSubmit={onSubmit}
             submitBtnText={t(submitTip)}
             onCancel={onCancel}
           />
         </div>
       </div>
-      {effectiveToolMenus.includes(IMAGE) && <InsertElementDialog editor={editor} />}
+      {toolMenus.includes(IMAGE) && <InsertElementDialog editor={editor} />}
     </div>
   );
 };
@@ -273,7 +271,6 @@ CommentEditor.propTypes = {
   content: PropTypes.any,
   placeholder: PropTypes.string,
   toolMenus: PropTypes.array,
-  disableRichText: PropTypes.bool,
 
   insertContent: PropTypes.func,
   onContentChange: PropTypes.func,
