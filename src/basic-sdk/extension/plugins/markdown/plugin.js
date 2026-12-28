@@ -40,10 +40,9 @@ const KEY_TO_INLINE_TYPE_FOR_SPACE = {
 
 const getBeforeText = (editor) => {
   const { selection } = editor;
-  if (selection == null) return { beforeText: '', range: null };
+  if (selection == null) return { beforeText: '', range: null, isFirstLeaf: false };
   const { anchor, focus } = selection;
   const lastIndex = focus.path[focus.path.length - 1];
-  if (lastIndex !== 0) return { beforeText: '', range: null };
   const range = {
     anchor,
     focus: {
@@ -52,7 +51,7 @@ const getBeforeText = (editor) => {
     }
   };
   const beforeText = Editor.string(editor, range) || '';
-  return { beforeText, range };
+  return { beforeText, range, isFirstLeaf: lastIndex === 0 };
 };
 
 const withMarkDown = (editor) => {
@@ -69,37 +68,52 @@ const withMarkDown = (editor) => {
     if (text !== ' ') return insertText(text); // The value must be an input space
 
     // Gets the text before the space
-    const { beforeText, range } = getBeforeText(editor);
+    const { beforeText, range, isFirstLeaf } = getBeforeText(editor);
     if (!beforeText || !range) return insertText(text);
 
     // Based on the keyword, find the type of element you want to convert
-    const type = KEY_TO_TYPE_FOR_SPACE[beforeText.trim()];
+    const type = isFirstLeaf ? KEY_TO_TYPE_FOR_SPACE[beforeText.trim()] : null;
     const italicAndBoldType = KEY_TO_INLINE_TYPE_FOR_SPACE[beforeText.slice(-3)];
     const boldType = KEY_TO_INLINE_TYPE_FOR_SPACE[beforeText.slice(-2)];
     const italicType = KEY_TO_INLINE_TYPE_FOR_SPACE[beforeText.slice(-1)];
     if (!type && !boldType && !italicType && !italicAndBoldType) return insertText(text);
+
+    const applyInlineMarks = (marks, startOffset, endOffset, delimiterLength) => {
+      const newText = beforeText.slice(startOffset + delimiterLength, endOffset - delimiterLength);
+      if (!newText) return false;
+
+      const prevMarks = Editor.marks(editor) || {};
+      Transforms.delete(editor, {
+        at: {
+          anchor: {
+            path: range.focus.path,
+            offset: startOffset
+          },
+          focus: { ...selection.focus }
+        },
+        voids: true
+      });
+
+      marks.forEach(mark => Editor.addMark(editor, mark, true));
+      insertText(newText);
+      marks.forEach((mark) => {
+        if (!prevMarks[mark]) {
+          Editor.removeMark(editor, mark);
+        }
+      });
+      return true;
+    };
 
     if (italicAndBoldType === TEXT_STYLE_MAP.BOLD_ITALIC) {
       const restStr = beforeText?.slice(0, beforeText.length - 3);
       const startOffset = restStr?.lastIndexOf('***');
       const endOffset = beforeText?.lastIndexOf('***') + 3;
 
-      if (startOffset !== -3) {
-        Transforms.delete(editor, {
-          at: {
-            anchor: {
-              path: range.focus.path,
-              offset: startOffset
-            },
-            focus: { ...selection.focus }
-          },
-          voids: true
-        });
-
-        const newText = beforeText.slice(startOffset + 3, endOffset - 3);
-        Editor.addMark(editor, TEXT_STYLE_MAP.BOLD, true);
-        Editor.addMark(editor, TEXT_STYLE_MAP.ITALIC, true);
-        return insertText(newText);
+      if (startOffset !== -1) {
+        if (applyInlineMarks([TEXT_STYLE_MAP.BOLD, TEXT_STYLE_MAP.ITALIC], startOffset, endOffset, 3)) {
+          return;
+        }
+        return insertText(text);
       }
     }
 
@@ -112,21 +126,10 @@ const withMarkDown = (editor) => {
         return insertText(text);
       }
 
-      Transforms.delete(editor, {
-        at: {
-          anchor: {
-            path: range.focus.path,
-            offset: startOffset
-          },
-          focus: { ...selection.focus }
-        },
-        voids: true
-      });
-
-      const newType = boldType.toLowerCase();
-      const newText = beforeText.slice(startOffset + 2, endOffset - 2);
-      Editor.addMark(editor, newType, true);
-      return insertText(newText);
+      if (applyInlineMarks([boldType.toLowerCase()], startOffset, endOffset, 2)) {
+        return;
+      }
+      return insertText(text);
     }
 
     // demos
@@ -142,23 +145,14 @@ const withMarkDown = (editor) => {
       }
 
       if (startOffset !== -1) {
-        Transforms.delete(editor, {
-          at: {
-            anchor: {
-              path: range.focus.path,
-              offset: startOffset
-            },
-            focus: { ...selection.focus }
-          },
-          voids: true
-        });
-
-        const newType = italicType.toLowerCase();
-        const newText = beforeText.slice(startOffset + 1, endOffset - 1);
-        Editor.addMark(editor, newType, true);
-        return insertText(newText);
+        if (applyInlineMarks([italicType.toLowerCase()], startOffset, endOffset, 1)) {
+          return;
+        }
+        return insertText(text);
       }
     }
+
+    if (!type) return insertText(text);
 
     // Delete element
     Transforms.select(editor, range);
