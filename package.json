@@ -97,7 +97,6 @@
     "eslint-webpack-plugin": "^3.1.1",
     "file-loader": "^6.2.0",
     "fs-extra": "^10.0.0",
-    "html-webpack-plugin": "^5.5.0",
     "husky": "8.0.3",
     "i18next": "^25.2.1",
     "i18next-browser-languagedetector": "^8.1.0",
